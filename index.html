@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Birthday Bro! 🚀</title>
+  <!-- فونت فارسی وزیرمتن و فونت کدنویسی JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0d1117;
+      --card-bg: #161b22;
+      --border-color: #30363d;
+      --accent-green: #3fb950;
+      --accent-blue: #58a6ff;
+      --accent-purple: #bc8cff;
+      --accent-pink: #ff7b72;
+      --accent-yellow: #d29922;
+      --text-main: #e6edf3;
+      --text-muted: #8b949e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(88, 166, 255, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(188, 140, 255, 0.08) 0%, transparent 40%);
+      color: var(--text-main);
+      font-family: 'Vazirmatn', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 650px;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* پنجره ترمینال */
+    .window {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      transition: all 0.5s ease;
+    }
+
+    .window-header {
+      background: #21262d;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      direction: ltr;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+
+    .window-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* بخش ترمینال اولیه */
+    #terminal-view {
+      padding: 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      line-height: 1.8;
+      direction: ltr;
+      text-align: left;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .log-line {
+      margin-bottom: 6px;
+      opacity: 0;
+      transform: translateY(5px);
+      animation: fadeUp 0.3s forwards;
+    }
+
+    .log-line .prompt { color: var(--accent-green); }
+    .log-line .cmd { color: var(--text-main); }
+    .log-line .success { color: var(--accent-blue); }
+    .log-line .warn { color: var(--accent-yellow); }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: var(--accent-green);
+      vertical-align: middle;
+      animation: blink 1s infinite;
+    }
+
+    .btn-deploy {
+      margin-top: 24px;
+      padding: 14px 24px;
+      background: linear-gradient(135deg, #238636, #2ea043);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', 'Vazirmatn', sans-serif;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      box-shadow: 0 0 20px rgba(46, 160, 67, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-deploy:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px rgba(46, 160, 67, 0.7);
+    }
+
+    .btn-deploy:active {
+      transform: scale(0.98);
+    }
+
+    /* بخش کارت تبریک اصلی */
+    #celebration-view {
+      display: none;
+      padding: 28px 24px;
+      animation: zoomIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .level-badge {
+      background: rgba(188, 140, 255, 0.15);
+      border: 1px solid var(--accent-purple);
+      color: var(--accent-purple);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .status-badge {
+      background: rgba(63, 185, 80, 0.15);
+      border: 1px solid var(--accent-green);
+      color: var(--accent-green);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    .hero-title {
+      font-size: 28px;
+      font-weight: 900;
+      margin-bottom: 16px;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.4;
+    }
+
+    /* باکس کد جاوااسکریپت */
+    .code-box {
+      background: #0d1117;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+      margin-bottom: 20px;
+    }
+
+    .kw { color: var(--accent-pink); }     /* keyword */
+    .var { color: var(--accent-blue); }     /* variable */
+    .prop { color: #79c0ff; }               /* property */
+    .str { color: #a5d6ff; }                /* string */
+    .num { color: var(--accent-purple); }   /* number */
+    .cm { color: var(--text-muted); font-style: italic; } /* comment */
+
+    .message-box {
+      background: rgba(255, 255, 255, 0.03);
+      border-right: 4px solid var(--accent-blue);
+      padding: 16px;
+      border-radius: 6px;
+      line-height: 1.9;
+      font-size: 15px;
+      color: #d0d7de;
+      margin-bottom: 24px;
+    }
+
+    .signature {
+      margin-top: 10px;
+      font-weight: bold;
+      color: var(--accent-blue);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      flex: 1;
+      min-width: 150px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: #21262d;
+      color: var(--text-main);
+      font-family: 'Vazirmatn', sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .action-btn:hover {
+      background: #30363d;
+      border-color: var(--accent-blue);
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes zoomIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 480px) {
+      .hero-title { font-size: 22px; }
+      .code-box { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="container">
+    <div class="window">
+      <!-- نوار بالای پنجره -->
+      <div class="window-header">
+        <div class="dots">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <div class="window-title" id="win-title">bash — birthday.sh</div>
+      </div>
+
+      <!-- صفحه اول: ترمینال -->
+      <div id="terminal-view">
+        <div id="terminal-logs"></div>
+        <button class="btn-deploy" id="deploy-btn" onclick="startCelebration()">
+          <span>🚀 اجرای کد تبریک (Run birthday.exe)</span>
+        </button>
+      </div>
+
+      <!-- صفحه دوم: کارت تبریک -->
+      <div id="celebration-view">
+        <div class="badge-row">
+          <span class="level-badge" id="level-badge">LEVEL UP! Lv. 25</span>
+          <span class="status-badge">● 0 Bugs Found</span>
+        </div>
+
+        <h1 class="hero-title" id="hero-title">تولدت مبارک! 🎉</h1>
+
+        <div class="code-box" id="code-snippet"></div>
+
+        <div class="message-box">
+          <p id="personal-msg"></p>
+          <div class="signature" id="signature"></div>
+        </div>
+
+        <div class="actions">
+          <button class="action-btn" onclick="fireConfetti()">🎉 کاغذ رنگی بیشتر</button>
+          <button class="action-btn" onclick="playHappyBirthday()">🎵 پخش مجدد موزیک</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 👇 اطلاعات برادرت رو از اینجا شخصی‌سازی کن 👇
+    // ==========================================
+    const CONFIG = {
+      brotherName: "عارف",         // اسم برادر
+      brotherNameEn: "Aref",    // اسم به انگلیسی برای داخل کد
+      newAge: 32,                      // سن جدید
+      senderName: "Arian", // امضای خودت
+      message: "تولدت مبارک ! امیدوارم در سال جدید زندگیت، تمام باگ‌های مسیرت خودبه‌خود فیکس بشن، رویاهات بدون هیچ اروری کامپایل بشن و همیشه در اوج موفقیت و خوشحالی باشی."
+    };
+    // ==========================================
+
+    // مقداردهی اطلاعات در صفحه
+    document.getElementById("level-badge").textContent = `LEVEL UP! Lv. ${CONFIG.newAge}`;
+    document.getElementById("hero-title").textContent = `تولدت مبارک ${CONFIG.brotherName} جان! 🎂✨`;
+    document.getElementById("personal-msg").textContent = CONFIG.message;
+    document.getElementById("signature").textContent = `— با عشق، ${CONFIG.senderName} 💻❤️`;
+
+    document.getElementById("code-snippet").innerHTML = `
+      <div><span class="cm">// Brother's Birthday Configuration</span></div>
+      <div><span class="kw">const</span> <span class="var">brother</span> = {</div>
+      <div>&nbsp;&nbsp;<span class="prop">name</span>: <span class="str">"${CONFIG.brotherNameEn}"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="prop">version</span>: <span class="str">"v${CONFIG.newAge}.0.0"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="prop">role</span>: <span class="str">"Legend & Best Bro"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="prop">happiness</span>: <span class="num">Infinity</span>,</div>
+      <div>&nbsp;&nbsp;<span class="prop">isAwesome</span>: <span class="kw">true</span></div>
+      <div>};</div>
+      <div style="margin-top:6px;"><span class="var">console</span>.<span class="prop">log</span>(<span class="str">"Happy Birthday Bro! 🚀"</span>);</div>
+    `;
+
+    // انیمیشن لاگ‌های ترمینال
+    const logs = [
+      { html: `<span class="prompt">root@bro-pc:~$</span> <span class="cmd">./init_birthday.sh --target="${CONFIG.brotherNameEn}"</span>`, delay: 400 },
+      { html: `<span class="success">[OK]</span> Connecting to brother's heart...`, delay: 1100 },
+      { html: `<span class="success">[OK]</span> Loading awesome_memories.db (100%)`, delay: 1800 },
+      { html: `<span class="warn">[INFO]</span> Upgrading age: v${CONFIG.newAge - 1}.9 -> v${CONFIG.newAge}.0`, delay: 2500 },
+      { html: `<span class="success">[DONE]</span> Birthday package compiled with 0 errors!`, delay: 3200 }
+    ];
+
+    const logsContainer = document.getElementById("terminal-logs");
+    const deployBtn = document.getElementById("deploy-btn");
+
+    logs.forEach((log, index) => {
+      setTimeout(() => {
+        const div = document.createElement("div");
+        div.className = "log-line";
+        div.innerHTML = log.html + (index === logs.length - 1 ? ' <span class="cursor"></span>' : '');
+        logsContainer.appendChild(div);
+
+        if (index === logs.length - 1) {
+          setTimeout(() => {
+            deployBtn.style.display = "flex";
+          }, 400);
+        }
+      }, log.delay);
+    });
+
+    // رفتن به صفحه جشن
+    function startCelebration() {
+      document.getElementById("terminal-view").style.display = "none";
+      document.getElementById("celebration-view").style.display = "block";
+      document.getElementById("win-title").textContent = "celebration.js — Running";
+      fireConfetti();
+      playHappyBirthday();
+    }
+
+    // ==========================================
+    // سیستم کاغذ رنگی (Confetti Canvas)
+    // ==========================================
+    const canvas = document.getElementById("confetti-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    const colors = ["#58a6ff", "#bc8cff", "#ff7b72", "#3fb950", "#d29922", "#ffffff"];
+
+    function fireConfetti() {
+      for (let i = 0; i < 130; i++) {
+        particles.push({
+          x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+          y: canvas.height / 2 + (Math.random() - 0.5) * 100,
+          vx: (Math.random() - 0.5) * 16,
+          vy: (Math.random() - 0.8) * 18 - 4,
+          size: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 10,
+          opacity: 1
+        });
+      }
+      if (!animId) updateConfetti();
+    }
+
+    function updateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p, index) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35; // جاذبه
+        p.vx *= 0.99;
+        p.rotation += p.rotationSpeed;
+        if (p.y > canvas.height) p.opacity -= 0.05;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+
+        if (p.opacity <= 0) particles.splice(index, 1);
+      });
+
+      if (particles.length > 0) {
+        animId = requestAnimationFrame(updateConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        animId = null;
+      }
+    }
+
+    // ==========================================
+    // سینتی‌سایزر ملودی تولدت مبارک (Web Audio API)
+    // ==========================================
+    let audioCtx = null;
+    let isPlaying = false;
+
+    function playHappyBirthday() {
+      if (isPlaying) return;
+      isPlaying = true;
+
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      // نت‌های آهنگ تولدت مبارک [فرکانس، ضرب]
+      const notes = [
+        [392.00, 0.75], [392.00, 0.25], [440.00, 1], [392.00, 1], [523.25, 1], [493.88, 2],
+        [392.00, 0.75], [392.00, 0.25], [440.00, 1], [392.00, 1], [587.33, 1], [523.25, 2],
+        [392.00, 0.75], [392.00, 0.25], [783.99, 1], [659.25, 1], [523.25, 1], [493.88, 1], [440.00, 1.5],
+        [698.46, 0.75], [698.46, 0.25], [659.25, 1], [523.25, 1], [587.33, 1], [523.25, 2]
+      ];
+
+      const beat = 0.36;
+      let startTime = audioCtx.currentTime + 0.05;
+
+      notes.forEach(([freq, dur], idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const duration = dur * beat;
+
+        osc.type = "triangle"; // صدای گرم 8 بیتی
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.25, startTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration - 0.02);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+
+        startTime += duration;
+      });
+
+      setTimeout(() => {
+        isPlaying = false;
+      }, (startTime - audioCtx.currentTime) * 1000);
+    }
+  </script>
+</body>
+</html>
